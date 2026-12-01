@@ -3,6 +3,7 @@ function add(a, b) {
 }
 
 function subtract(a, b) {
+    let c;
   return a - b;
 }
 
