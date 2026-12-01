@@ -2,4 +2,8 @@ function add(a, b) {
   return a + b;
 }
 
-exports = { add };
+function subtract(a, b) {
+  return a - b;
+}
+
+exports = { add, subtract };
