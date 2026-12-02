@@ -1,0 +1,70 @@
+name: Dummy CD Pipeline
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+
+jobs:
+  verify-before-deploy:
+    name: 1. Final Lint & Test Check
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout main code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run ESLint
+        run: npm run lint
+
+      - name: Run Unit Tests
+        run: npm test
+
+  package-and-release:
+    name: 2. Package & Publish Release
+    needs: verify-before-deploy
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout main code
+        uses: actions/checkout@v4
+
+      - name: Create production bundle (.zip)
+        run: |
+          mkdir -p dist
+          cp -r src package.json dist/
+          zip -r calculator-release.zip dist/
+
+      - name: Upload Build Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: calculator-build-v1.0.${{ github.run_number }}
+          path: calculator-release.zip
+
+      - name: Simulate Server Deployment
+        run: |
+          echo "Deploying calculator-release.zip to staging/production..."
+          sleep 3
+          echo "Deployment v1.0.${{ github.run_number }} completed successfully!"
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: Release v1.0.${{ github.run_number }}
+          body: |
+            Automated CD release generated from commit `${{ github.sha }}`.
+            - Linting: Passed
+            - Unit Tests: Passed
+          files: calculator-release.zip
